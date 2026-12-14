@@ -158,33 +158,32 @@
         <h1>Soft, shiny coils. <em>All week.</em></h1>
         <p>Natural hair care formulated in South Africa by a cosmetic scientist and stylist. A simple routine for 4C hair, braids and locs.</p>
         <div class="ctas"><a href="#/shop?range=afro" class="btn rose">Shop Afro Naturals</a><a href="#/shop?range=sheer" class="btn ghost">Shop Dreadlocks Range</a></div>
-        <div class="herocard glass"><img src="assets/hero/award-sticker.png" alt=""><div><b>Scalp Treatment · 250ml</b><small>Holy Grail winner 2026</small></div><span class="hp">${R0(scalp.price)}</span><button class="btn mint" data-add="${scalp.id}">Add</button></div>
         <div class="hero-badges"><span>${ICON.truck} Free delivery over R1,000</span><span>${ICON.leaf} Made in Mzansi</span></div>
       </div></div>
-      <div class="pstage" id="pstage">
-        <div class="glow"></div>
-        <svg class="swoosh" viewBox="0 0 600 700" aria-hidden="true"><path class="s1" d="M640 40C420 90 300 220 330 420S200 640 60 690"/><path class="s2" d="M640 120C460 160 360 280 380 440S260 620 150 690"/><path class="s3" d="M620 220C500 250 430 340 440 470S380 600 300 690"/></svg>
-        <div class="bottle-wrap" id="bwrap">
-          <div class="bottle-in" id="bin">
-            <img class="bottle" src="assets/hero/bottle.png" alt="Sheer Elegance Scalp Treatment 250ml" width="388" height="1422">
-            <button class="sticker" id="sticker" aria-label="Woman&Home Beauty Awards 2026 Holy Grail winner. Tap to replay."><img src="assets/hero/award-sticker.png" alt="" width="640" height="640"><span class="shine"></span></button>
-            <div class="splat" id="splat" aria-hidden="true"><i class="ring"></i><i class="ring r2"></i>${Array.from({ length: 12 }, (_, i) => `<b style="--a:${i * 30 + (i % 2 ? 8 : -6)}deg;--d:${70 + (i % 3) * 28}px;--s:${6 + (i % 4) * 3}px"></b>`).join('')}</div>
-          </div>
-        </div>
-        <span class="tapnote">Tap the sticker</span>
-      </div>
     </section>
 
     <div class="awardband" aria-label="Award winner"><div class="track">${Array(8).fill('<span>Winner</span><span class="dot">✦</span><span>Woman&amp;Home Beauty Awards 2026</span><span class="dot">✦</span><span>Holy Grail</span><span class="dot">✦</span>').join('')}</div></div>
 
-    <section class="blk won"><div class="wrap">
-      <div class="wongrid">
-        <div class="wonpic reveal"><img src="assets/hero/award-sticker.png" alt="Woman&Home Beauty Awards 2026 Holy Grail winner" loading="lazy"></div>
-        <div class="reveal">
-          <span class="eyebrow">Official: it&rsquo;s award winning</span>
-          <h2>Why it earned a <em>Holy Grail</em></h2>
-          <ul class="wins"><li><b>01</b><div><h4>Soothes and refreshes</h4><p>Mint Therapy cools the scalp the moment you spray.</p></div></li><li><b>02</b><div><h4>Relieves itch and discomfort</h4><p>Calms the scalp so you can leave it alone.</p></div></li><li><b>03</b><div><h4>Stimulates and keeps it clean</h4><p>Helps promote hair growth with a clean, healthy scalp.</p></div></li></ul>
-          <div class="buyrow"><span class="big">${R0(scalp.price)}</span><button class="btn primary" data-add="${scalp.id}">Add the winner to basket</button></div>
+    <section class="scalp" id="scalp"><div class="wrap">
+      <div class="scalpgrid">
+        <div class="sstage" id="sstage">
+          <div class="glow"></div>
+          <svg class="swoosh" viewBox="0 0 600 700" aria-hidden="true"><path class="s1" d="M640 40C420 90 300 220 330 420S200 640 60 690"/><path class="s2" d="M640 120C460 160 360 280 380 440S260 620 150 690"/><path class="s3" d="M620 220C500 250 430 340 440 470S380 600 300 690"/></svg>
+          <div class="bottle-wrap" id="bwrap">
+            <div class="bottle-in" id="bin">
+              <a class="pcard" href="#/product/${scalp.slug}" aria-label="View ${esc(scalp.name)}"><img src="${scalp.img}" alt="${esc(scalp.name)}" width="800" height="800" loading="lazy"></a>
+              <button class="sticker" id="sticker" aria-label="Woman&amp;Home Beauty Awards 2026 Holy Grail winner. Tap to replay."><img src="assets/hero/award-sticker.png" alt="" width="640" height="640"><span class="shine"></span></button>
+              <div class="splat" aria-hidden="true"><i class="ring"></i><i class="ring r2"></i>${Array.from({ length: 12 }, (_, i) => `<b style="--a:${i * 30 + (i % 2 ? 8 : -6)}deg;--d:${70 + (i % 3) * 28}px;--s:${6 + (i % 4) * 3}px"></b>`).join('')}</div>
+            </div>
+          </div>
+          <span class="tapnote">Tap the sticker</span>
+        </div>
+        <div class="scopy">
+          <span class="award-line"><i></i>Winner · Woman&amp;Home Beauty Awards 2026 · Holy Grail</span>
+          <h2>The award-winning <em>Scalp Treatment</em></h2>
+          <p class="lede">Officially a Holy Grail. A cooling Mint Therapy spray that calms an itchy scalp and keeps it clean between washes.</p>
+          <ul class="wins"><li><b>01</b><div><h4>Soothes and refreshes the scalp</h4><p>Mint Therapy cools the moment you spray.</p></div></li><li><b>02</b><div><h4>Relieves itch and discomfort</h4><p>Calms the scalp so you can leave it alone.</p></div></li><li><b>03</b><div><h4>Stimulates growth, keeps it clean</h4><p>Helps promote hair growth with a clean, healthy scalp.</p></div></li></ul>
+          <div class="buyrow"><span class="big">${R0(scalp.price)}</span><button class="btn primary" data-add="${scalp.id}">Add to basket</button><a class="link" href="#/product/${scalp.slug}">Details</a></div>
         </div>
       </div>
     </div></section>

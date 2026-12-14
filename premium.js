@@ -6,29 +6,36 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let ready = false;
 
-  /* hero: arm the timeline once the loader is gone */
+  /* hero copy rises once the loader is gone; the award section swooshes in when ~40% visible */
   function arm() {
     if (!ready) return;
     const hero = document.getElementById('hero');
-    if (!hero || hero.dataset.armed) return;
-    hero.dataset.armed = '1';
-    const stage = document.getElementById('pstage'), wrap = document.getElementById('bwrap');
-    hero.classList.add('in');
-    stage.classList.add('in', 'hit');
+    if (hero && !hero.dataset.armed) { hero.dataset.armed = '1'; hero.classList.add('in'); }
+    const sec = document.getElementById('scalp'), stage = document.getElementById('sstage');
+    if (!sec || !stage || stage.dataset.armed) return;
+    stage.dataset.armed = '1';
+    const wrap = document.getElementById('bwrap');
+    const play = () => stage.classList.add('in', 'hit');
+    if (reduce || !('IntersectionObserver' in window)) play();
+    else {
+      const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { play(); io.disconnect(); } }, { threshold: .4 });
+      io.observe(stage);
+    }
     if (matchMedia('(pointer:fine)').matches && !reduce) {
-      hero.addEventListener('pointermove', e => {
-        const r = hero.getBoundingClientRect();
+      sec.addEventListener('pointermove', e => {
+        const r = sec.getBoundingClientRect();
         wrap.style.setProperty('--ry', (((e.clientX - r.left) / r.width - .5) * 14).toFixed(1) + 'deg');
       });
-      hero.addEventListener('pointerleave', () => wrap.style.setProperty('--ry', '0deg'));
+      sec.addEventListener('pointerleave', () => wrap.style.setProperty('--ry', '0deg'));
     }
     document.getElementById('sticker').addEventListener('click', () => {
+      stage.classList.add('in');
       stage.classList.remove('hit'); stage.style.setProperty('--hd', '.05s');
       void stage.offsetWidth; stage.classList.add('hit');
     });
   }
   /* glass spotlight: tag cards that should catch light */
-  function tag() { app.querySelectorAll('.need,.quote,.range,.wonpic,.herocard').forEach(el => el.classList.add('spot')); }
+  function tag() { app.querySelectorAll('.need,.quote,.range').forEach(el => el.classList.add('spot')); }
   new MutationObserver(() => { tag(); arm(); resetBar(); }).observe(app, { childList: true });
   tag();
   document.addEventListener('pointermove', e => {
