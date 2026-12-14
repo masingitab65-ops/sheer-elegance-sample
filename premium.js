@@ -1,35 +1,41 @@
-/* Premium layer: loader, hero timeline, tilt, sticky buy bar. Runs after app.js. */
+/* Premium layer: loader, hero timeline, tilt, glass spotlight, buy bar + dock. Runs after app.js. */
 (() => {
-  const root = document.documentElement;
+  const root = document.documentElement, body = document.body;
   const loader = document.getElementById('loader');
   const app = document.getElementById('app');
-  const buybar = document.getElementById('buybar');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let ready = false;
 
   /* hero: arm the timeline once the loader is gone */
   function arm() {
     if (!ready) return;
-    const hero = document.getElementById('phero');
+    const hero = document.getElementById('hero');
     if (!hero || hero.dataset.armed) return;
     hero.dataset.armed = '1';
-    const stage = document.getElementById('pstage');
+    const stage = document.getElementById('pstage'), wrap = document.getElementById('bwrap');
     hero.classList.add('in');
     stage.classList.add('in', 'hit');
-    const wrap = document.getElementById('bwrap');
     if (matchMedia('(pointer:fine)').matches && !reduce) {
-      stage.addEventListener('pointermove', e => {
-        const r = stage.getBoundingClientRect();
-        wrap.style.setProperty('--ry', (((e.clientX - r.left) / r.width - .5) * 16).toFixed(1) + 'deg');
+      hero.addEventListener('pointermove', e => {
+        const r = hero.getBoundingClientRect();
+        wrap.style.setProperty('--ry', (((e.clientX - r.left) / r.width - .5) * 14).toFixed(1) + 'deg');
       });
-      stage.addEventListener('pointerleave', () => wrap.style.setProperty('--ry', '0deg'));
+      hero.addEventListener('pointerleave', () => wrap.style.setProperty('--ry', '0deg'));
     }
     document.getElementById('sticker').addEventListener('click', () => {
       stage.classList.remove('hit'); stage.style.setProperty('--hd', '.05s');
       void stage.offsetWidth; stage.classList.add('hit');
     });
   }
-  new MutationObserver(arm).observe(app, { childList: true });
+  /* glass spotlight: tag cards that should catch light */
+  function tag() { app.querySelectorAll('.need,.quote,.range,.wonpic,.herocard').forEach(el => el.classList.add('spot')); }
+  new MutationObserver(() => { tag(); arm(); resetBar(); }).observe(app, { childList: true });
+  tag();
+  document.addEventListener('pointermove', e => {
+    const el = e.target.closest && e.target.closest('.spot'); if (!el) return;
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }, { passive: true });
 
   function finish() {
     if (ready) return;
@@ -39,23 +45,45 @@
     setTimeout(arm, 250);
     tick();
   }
-  const minWait = reduce ? 0 : 2400;
-  const t0 = performance.now();
+  const minWait = reduce ? 0 : 2400, t0 = performance.now();
   const go = () => setTimeout(finish, Math.max(0, minWait - (performance.now() - t0)));
   document.readyState === 'complete' ? go() : addEventListener('load', go);
   setTimeout(finish, 6000); // never trap a slow connection behind the loader
 
-  /* sticky buy bar + giant wordmark parallax */
-  function tick() {
-    const h = location.hash.slice(1) || '/';
-    let show = false;
-    if (h === '/') { const hero = document.getElementById('phero'); show = !!hero && hero.getBoundingClientRect().bottom < 40; }
-    else if (/^\/product\/scalp-treatment/.test(h)) { const q = document.querySelector('.qtyrow'); show = !!q && q.getBoundingClientRect().bottom < 0; }
-    document.body.classList.toggle('show-buy', show && ready);
-    buybar.setAttribute('aria-hidden', !(show && ready));
-    const g = document.querySelector('.giant');
-    if (g && !reduce) g.style.transform = `translateY(${Math.min(scrollY, 900) * -.08}px)`;
+  /* scroll progress */
+  const prog = Object.assign(document.createElement('div'), { id: 'sprog' });
+  body.appendChild(prog);
+
+  /* buy bar: opens when you pass the hero, folds into sticker + WhatsApp dock as you scroll down */
+  let expanded = false, offered = false, anchorY = 0, foldT;
+  const route = () => location.hash.slice(1) || '/';
+  const relevant = () => {
+    const h = route();
+    if (h === '/') { const hero = document.getElementById('hero'); return !!hero && hero.getBoundingClientRect().bottom < 40; }
+    if (/^\/product\/scalp-treatment/.test(h)) { const q = document.querySelector('.qtyrow'); return !!q && q.getBoundingClientRect().bottom < 0; }
+    return false;
+  };
+  function setExpanded(v) {
+    expanded = v; clearTimeout(foldT); anchorY = scrollY;
+    if (v) foldT = setTimeout(() => { expanded = false; tick(); }, 7000);
+    tick();
   }
+  function resetBar() { expanded = false; offered = false; clearTimeout(foldT); setTimeout(tick, 80); }
+  function tick() {
+    const h = route(), rel = ready && relevant();
+    if (rel && !offered) { offered = true; expanded = true; anchorY = scrollY; clearTimeout(foldT); foldT = setTimeout(() => { expanded = false; tick(); }, 7000); }
+    if (!rel) offered = false;
+    if (expanded && scrollY - anchorY > 90) { expanded = false; clearTimeout(foldT); }
+    const dock = ready && !/^\/(checkout|order)/.test(h) && (h === '/' ? rel : scrollY > 400);
+    body.classList.toggle('show-buy', expanded && rel);
+    body.classList.toggle('show-dock', dock);
+    document.getElementById('buybar').setAttribute('aria-hidden', !(expanded && rel));
+    const g = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    prog.style.transform = `scaleX(${Math.min(1, g).toFixed(3)})`;
+  }
+  document.getElementById('dockSticker').addEventListener('click', () => {
+    if (relevant()) setExpanded(true); else location.hash = '#/product/scalp-treatment-250ml';
+  });
   addEventListener('scroll', () => requestAnimationFrame(tick), { passive: true });
-  addEventListener('hashchange', () => setTimeout(tick, 60));
+  addEventListener('hashchange', resetBar);
 })();
