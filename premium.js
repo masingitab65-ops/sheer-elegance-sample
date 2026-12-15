@@ -49,35 +49,42 @@
     arm();
     tick();
   }
-  /* scroll indicator: the 6-in-1 jar rolls down the right edge and leaves a ribbon of claims behind it; tap to open the product */
-  const JAR = { slug: '6-in-1-leave-in-conditioner-250ml', img: 'assets/hero/jar.jpg' };
-  const CLAIMS = ['4C Hair Simplified', 'Afro Naturals', '4C Hair Specialist', 'Instantly detangles', 'Long-lasting softness', 'Stops hair loss', 'Stimulates growth', 'Relieves itchy scalp', 'Anti-shrinkage'];
-  const pour = document.createElement('a');
-  pour.id = 'pour'; pour.href = '#/' + 'product/' + JAR.slug;
-  pour.setAttribute('aria-label', '6-in-1 Leave-in Conditioner: 4C hair simplified. Open product');
-  const line = CLAIMS.map(t => `<span>${t}</span><i>✦</i>`).join('');
-  pour.innerHTML = `<div class="band"><div class="btext">${line}${line}${line}</div></div><div class="jar"><img src="${JAR.img}" alt="" width="52" height="52"></div><span class="ptip">6-in-1 · Shop now</span>`;
+  /* scroll indicator: the 6-in-1 lid rolls (anti-clockwise) down the right edge, leaving a thin dusty-pink ribbon; label claims pop out beside it as it passes. Every part links to the product. */
+  const HREF = '#/product/6-in-1-leave-in-conditioner-250ml';
+  const CLAIMS = ['4C Hair Simplified', 'Afro Naturals', '4C Hair Specialist', 'Hydrates & locks in moisture', 'Antidandruff', 'Visible growth', 'Spongy soft & shiny 24/7', 'No more dryness & breakage', 'No more LOC method'];
+  const pour = document.createElement('div');
+  pour.id = 'pour';
+  pour.innerHTML = `<a class="band" href="${HREF}" tabindex="-1" aria-hidden="true"></a>${CLAIMS.map(t => `<a class="pill" href="${HREF}" tabindex="-1"><i></i>${t.replace('&', '&amp;')}</a>`).join('')}<a class="jar" href="${HREF}" aria-label="6-in-1 Leave-in Conditioner: 4C hair simplified. Open product"><img src="assets/hero/jar-lid.png" alt="" width="52" height="52"></a>`;
   body.appendChild(pour);
-  const band = pour.querySelector('.band'), jar = pour.querySelector('.jar');
-  let curY = 0, tgtY = 0, raf = 0;
+  const band = pour.querySelector('.band'), jar = pour.querySelector('.jar'), jimg = jar.querySelector('img');
+  const pills = [...pour.querySelectorAll('.pill')];
+  let curY = 0, tgtY = 0, vel = 0, raf = 0, maxY = 300;
   function frame() {
-    curY += (tgtY - curY) * .2;
-    if (Math.abs(tgtY - curY) < .3) curY = tgtY;
-    band.style.height = Math.max(0, curY) + 'px';
-    jar.style.transform = `translate3d(0,${curY}px,0) rotate(${(curY / 26 * 57.3).toFixed(1)}deg)`;
-    raf = curY === tgtY ? 0 : requestAnimationFrame(frame);
+    if (reduce) { curY = tgtY; vel = 0; }
+    else { vel += (tgtY - curY) * .12; vel *= .78; curY += vel; }
+    if (Math.abs(tgtY - curY) < .25 && Math.abs(vel) < .05) { curY = tgtY; vel = 0; }
+    const y = Math.max(0, curY);
+    band.style.height = y + 'px';
+    jar.style.transform = `translate3d(0,${y.toFixed(1)}px,0)`;
+    jimg.style.transform = `rotate(${(-y / 26 * 57.3).toFixed(1)}deg)`; // negative = anti-clockwise
+    let last = -1;
+    pills.forEach((p, i) => { const on = y >= (i + 1) / (pills.length + 1) * maxY - 4; p.classList.toggle('on', on); if (on) last = i; });
+    pills.forEach((p, i) => p.classList.toggle('latest', i === last));
+    raf = (curY === tgtY && vel === 0) ? 0 : requestAnimationFrame(frame);
+  }
+  function layout() {
+    maxY = Math.max(280, innerHeight - 84 - 210);
+    pills.forEach((p, i) => { p.style.top = ((i + 1) / (pills.length + 1) * maxY - 12).toFixed(0) + 'px'; });
   }
   function pourTick() {
-    const max = Math.max(120, innerHeight - 84 - 210);
     const p = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
-    tgtY = p * max;
-    pour.classList.toggle('open', scrollY > 6);
+    tgtY = p * maxY;
     if (!raf) raf = requestAnimationFrame(frame);
   }
   addEventListener('scroll', () => requestAnimationFrame(pourTick), { passive: true });
-  addEventListener('resize', pourTick);
+  addEventListener('resize', () => { layout(); pourTick(); });
   addEventListener('hashchange', () => setTimeout(pourTick, 120));
-  pourTick();
+  layout(); pourTick();
 
   /* buy bar: opens when you pass the hero, folds into sticker + WhatsApp dock as you scroll down */
   let expanded = false, offered = false, anchorY = 0, foldT;
