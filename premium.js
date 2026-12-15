@@ -49,35 +49,34 @@
     arm();
     tick();
   }
-  /* scroll indicator: a coiled strand of hair at the top right that uncoils as you scroll */
-  const pour = document.createElement('div');
-  pour.id = 'pour'; pour.setAttribute('aria-hidden', 'true');
-  pour.innerHTML = '<svg width="34" height="120"><path class="hl" fill="none"/><path class="hs" fill="none"/><circle class="bead" cx="17" cy="5" r="4.2"/></svg>';
+  /* scroll indicator: the 6-in-1 jar rolls down the right edge and leaves a ribbon of claims behind it; tap to open the product */
+  const JAR = { slug: '6-in-1-leave-in-conditioner-250ml', img: 'assets/hero/jar.jpg' };
+  const CLAIMS = ['4C Hair Simplified', 'Afro Naturals', '4C Hair Specialist', 'Instantly detangles', 'Long-lasting softness', 'Stops hair loss', 'Stimulates growth', 'Relieves itchy scalp', 'Anti-shrinkage'];
+  const pour = document.createElement('a');
+  pour.id = 'pour'; pour.href = '#/' + 'product/' + JAR.slug;
+  pour.setAttribute('aria-label', '6-in-1 Leave-in Conditioner: 4C hair simplified. Open product');
+  const line = CLAIMS.map(t => `<span>${t}</span><i>✦</i>`).join('');
+  pour.innerHTML = `<div class="band"><div class="btext">${line}${line}${line}</div></div><div class="jar"><img src="${JAR.img}" alt="" width="52" height="52"></div><span class="ptip">6-in-1 · Shop now</span>`;
   body.appendChild(pour);
-  const svg = pour.querySelector('svg'), hs = pour.querySelector('.hs'), hl = pour.querySelector('.hl');
-  let shown = -1;
+  const band = pour.querySelector('.band'), jar = pour.querySelector('.jar');
+  let curY = 0, tgtY = 0, raf = 0;
+  function frame() {
+    curY += (tgtY - curY) * .2;
+    if (Math.abs(tgtY - curY) < .3) curY = tgtY;
+    band.style.height = Math.max(0, curY) + 'px';
+    jar.style.transform = `translate3d(0,${curY}px,0) rotate(${(curY / 26 * 57.3).toFixed(1)}deg)`;
+    raf = curY === tgtY ? 0 : requestAnimationFrame(frame);
+  }
   function pourTick() {
-    const max = Math.max(120, innerHeight - 84 - 200);
-    const raw = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
-    const p = Math.round(raw * 400) / 400;
-    if (p === shown) return;
-    shown = p;
-    const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; // ease so the first scroll already loosens the coil
-    const N = 13, A = 7.5 - 6 * e, c = A * 1.3, h = 58 + (max - 58) * p;
-    let d = '', d2 = '';
-    for (let i = 0; i <= 260; i++) {
-      const u = i / 260, f = 2 * Math.PI * N * u;
-      const x = 17 + A * Math.sin(f), y = 11 + h * u + c - c * Math.cos(f);
-      d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
-      d2 += (i ? 'L' : 'M') + (x - .9).toFixed(1) + ' ' + (y - .9).toFixed(1);
-    }
-    hs.setAttribute('d', d); hl.setAttribute('d', d2);
-    svg.setAttribute('height', Math.ceil(h + c * 2 + 20));
+    const max = Math.max(120, innerHeight - 84 - 210);
+    const p = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
+    tgtY = p * max;
     pour.classList.toggle('open', scrollY > 6);
+    if (!raf) raf = requestAnimationFrame(frame);
   }
   addEventListener('scroll', () => requestAnimationFrame(pourTick), { passive: true });
-  addEventListener('resize', () => { shown = -1; pourTick(); });
-  addEventListener('hashchange', () => setTimeout(() => { shown = -1; pourTick(); }, 120));
+  addEventListener('resize', pourTick);
+  addEventListener('hashchange', () => setTimeout(pourTick, 120));
   pourTick();
 
   /* buy bar: opens when you pass the hero, folds into sticker + WhatsApp dock as you scroll down */
