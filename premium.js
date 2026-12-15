@@ -49,34 +49,35 @@
     arm();
     tick();
   }
-  /* scroll indicator: an oil bottle unscrews at the top right and pours a golden stream down the page */
+  /* scroll indicator: a coiled strand of hair at the top right that uncoils as you scroll */
   const pour = document.createElement('div');
   pour.id = 'pour'; pour.setAttribute('aria-hidden', 'true');
-  pour.innerHTML = `<svg viewBox="0 0 26 58" width="26" height="58"><defs>
-    <linearGradient id="oilg" x1="0" x2="1"><stop offset="0" stop-color="#E9B949"/><stop offset=".45" stop-color="#F7DE8A"/><stop offset="1" stop-color="#B8860B"/></linearGradient>
-    <clipPath id="bclip"><path d="M5 2H21Q24 2 24 5V32Q24 38 17 42Q16 44 16 47V52H10V47Q10 44 9 42Q2 38 2 32V5Q2 2 5 2Z"/></clipPath></defs>
-    <path d="M5 2H21Q24 2 24 5V32Q24 38 17 42Q16 44 16 47V52H10V47Q10 44 9 42Q2 38 2 32V5Q2 2 5 2Z" fill="rgba(255,255,255,.55)" stroke="rgba(21,21,21,.22)" stroke-width="1"/>
-    <g clip-path="url(#bclip)"><rect class="oil" x="0" y="2" width="26" height="50" fill="url(#oilg)"/></g>
-    <path d="M6 6V30" stroke="rgba(255,255,255,.75)" stroke-width="2" stroke-linecap="round"/>
-    <g class="cap"><rect x="8.5" y="52" width="9" height="6" rx="1.6" fill="#1D3A1A"/><path d="M11 53.4V56.6M13 53.4V56.6M15 53.4V56.6" stroke="rgba(255,255,255,.35)" stroke-width=".8"/></g></svg>
-    <div class="stream"></div><i class="bulb"></i><i class="pool"></i>`;
+  pour.innerHTML = '<svg width="34" height="120"><path class="hl" fill="none"/><path class="hs" fill="none"/><circle class="bead" cx="17" cy="5" r="4.2"/></svg>';
   body.appendChild(pour);
-  const stream = pour.querySelector('.stream'), bulb = pour.querySelector('.bulb'), oil = pour.querySelector('.oil'), pool = pour.querySelector('.pool');
+  const svg = pour.querySelector('svg'), hs = pour.querySelector('.hs'), hl = pour.querySelector('.hl');
+  let shown = -1;
   function pourTick() {
-    const max = Math.max(60, innerHeight - 84 - 58 - 200);
-    const p = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
-    const open = scrollY > 6;
-    if (open) pour.classList.add('touched');
-    pour.classList.toggle('open', open);
-    const h = open ? Math.max(8, p * max) : 0;
-    stream.style.height = h + 'px';
-    bulb.style.transform = `translate3d(0,${h}px,0) scale(${open ? 1 : 0})`;
-    oil.style.transform = `scaleY(${(1 - p * .92).toFixed(3)})`;
-    pool.style.transform = `translateY(${max + 4}px) scaleX(${p > .96 ? 1 : 0})`;
+    const max = Math.max(120, innerHeight - 84 - 200);
+    const raw = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
+    const p = Math.round(raw * 400) / 400;
+    if (p === shown) return;
+    shown = p;
+    const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; // ease so the first scroll already loosens the coil
+    const N = 13, A = 7.5 - 6 * e, c = A * 1.3, h = 58 + (max - 58) * p;
+    let d = '', d2 = '';
+    for (let i = 0; i <= 260; i++) {
+      const u = i / 260, f = 2 * Math.PI * N * u;
+      const x = 17 + A * Math.sin(f), y = 11 + h * u + c - c * Math.cos(f);
+      d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      d2 += (i ? 'L' : 'M') + (x - .9).toFixed(1) + ' ' + (y - .9).toFixed(1);
+    }
+    hs.setAttribute('d', d); hl.setAttribute('d', d2);
+    svg.setAttribute('height', Math.ceil(h + c * 2 + 20));
+    pour.classList.toggle('open', scrollY > 6);
   }
   addEventListener('scroll', () => requestAnimationFrame(pourTick), { passive: true });
-  addEventListener('resize', pourTick);
-  addEventListener('hashchange', () => setTimeout(pourTick, 120));
+  addEventListener('resize', () => { shown = -1; pourTick(); });
+  addEventListener('hashchange', () => setTimeout(() => { shown = -1; pourTick(); }, 120));
   pourTick();
 
   /* buy bar: opens when you pass the hero, folds into sticker + WhatsApp dock as you scroll down */
