@@ -49,7 +49,7 @@
     arm();
     tick();
   }
-  /* scroll indicator: a strand of hair at the top right that grows down from the root and winds into a coil as you scroll */
+  /* scroll indicator: a coiled strand of hair at the top right that uncoils as you scroll */
   const pour = document.createElement('div');
   pour.id = 'pour'; pour.setAttribute('aria-hidden', 'true');
   pour.innerHTML = '<svg width="34" height="120"><path class="hl" fill="none"/><path class="hs" fill="none"/><circle class="bead" cx="17" cy="5" r="4.2"/></svg>';
@@ -62,19 +62,17 @@
     const p = Math.round(raw * 400) / 400;
     if (p === shown) return;
     shown = p;
-    const sm = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-    const N = 13, h = 70 + (max - 70) * sm(p * 1.8), front = p * 1.35 - .1; // strand grows from the root while a coiling wave runs down it
-    let d = '', d2 = '', cMax = 2;
+    const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; // ease so the first scroll already loosens the coil
+    const N = 13, A = 7.5 - 6 * e, c = A * 1.3, h = 58 + (max - 58) * p;
+    let d = '', d2 = '';
     for (let i = 0; i <= 260; i++) {
       const u = i / 260, f = 2 * Math.PI * N * u;
-      const k = sm((front - u) / .3 + .5), A = 1.5 + 6 * k, c = A * 1.3;
-      cMax = Math.max(cMax, c);
       const x = 17 + A * Math.sin(f), y = 11 + h * u + c - c * Math.cos(f);
       d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
       d2 += (i ? 'L' : 'M') + (x - .9).toFixed(1) + ' ' + (y - .9).toFixed(1);
     }
     hs.setAttribute('d', d); hl.setAttribute('d', d2);
-    svg.setAttribute('height', Math.ceil(h + cMax * 2 + 20));
+    svg.setAttribute('height', Math.ceil(h + c * 2 + 20));
     pour.classList.toggle('open', scrollY > 6);
   }
   addEventListener('scroll', () => requestAnimationFrame(pourTick), { passive: true });
