@@ -1,12 +1,11 @@
-/* Premium layer: loader, hero timeline, tilt, glass spotlight, buy bar + dock. Runs after app.js. */
+/* Premium layer: hero timeline, tilt, glass spotlight, buy bar + dock. Runs after app.js. */
 (() => {
   const root = document.documentElement, body = document.body;
-  const loader = document.getElementById('loader');
   const app = document.getElementById('app');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let ready = false;
 
-  /* hero copy rises once the loader is gone; the award section swooshes in when ~40% visible */
+  /* hero copy rises on load; the award section swooshes in when ~40% visible */
   function arm() {
     if (!ready) return;
     const hero = document.getElementById('hero');
@@ -47,16 +46,9 @@
   function finish() {
     if (ready) return;
     ready = true;
-    root.classList.remove('loading');
-    if (loader) { loader.classList.add('out'); setTimeout(() => loader.classList.add('gone'), 900); }
-    setTimeout(arm, 250);
+    arm();
     tick();
   }
-  const minWait = reduce ? 0 : 2400, t0 = performance.now();
-  const go = () => setTimeout(finish, Math.max(0, minWait - (performance.now() - t0)));
-  document.readyState === 'complete' ? go() : addEventListener('load', go);
-  setTimeout(finish, 6000); // never trap a slow connection behind the loader
-
   /* scroll progress */
   const prog = Object.assign(document.createElement('div'), { id: 'sprog' });
   body.appendChild(prog);
@@ -93,4 +85,5 @@
   });
   addEventListener('scroll', () => requestAnimationFrame(tick), { passive: true });
   addEventListener('hashchange', resetBar);
+  finish();
 })();
