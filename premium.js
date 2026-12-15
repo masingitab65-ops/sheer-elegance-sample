@@ -34,9 +34,11 @@
     });
   }
   /* glass spotlight: tag cards that should catch light */
+  /* load every image up front: lazy images stayed blank when the page was dragged or jumped quickly */
+  function eager() { app.querySelectorAll('img[loading="lazy"]').forEach(i => { i.loading = 'eager'; }); }
   function tag() { app.querySelectorAll('.need,.quote,.range').forEach(el => el.classList.add('spot')); }
-  new MutationObserver(() => { tag(); arm(); resetBar(); }).observe(app, { childList: true });
-  tag();
+  new MutationObserver(() => { tag(); eager(); arm(); resetBar(); }).observe(app, { childList: true });
+  tag(); eager();
   document.addEventListener('pointermove', e => {
     const el = e.target.closest && e.target.closest('.spot'); if (!el) return;
     const r = el.getBoundingClientRect();
@@ -56,19 +58,11 @@
   pour.id = 'pour';
   pour.innerHTML = `<a class="band" href="${HREF}" tabindex="-1" aria-hidden="true"></a>${CLAIMS.map(t => `<a class="pill" href="${HREF}" tabindex="-1"><i></i>${t.replace('&', '&amp;')}</a>`).join('')}<a class="jar" href="${HREF}" aria-label="6-in-1 Leave-in Conditioner: 4C hair simplified. Open product"><img src="assets/hero/jar-lid.png" alt="" width="52" height="52"></a>`;
   body.appendChild(pour);
-  const qs = new URLSearchParams(location.search);
-  const setBand = n => { pour.dataset.band = n; try { localStorage.setItem('se-band', n); } catch {} document.querySelectorAll('#bandsw button').forEach(b => b.classList.toggle('on', b.dataset.n === String(n))); };
-  const sw = document.createElement('div');
-  sw.id = 'bandsw'; sw.className = 'glass';
-  sw.innerHTML = '<span>Band style</span>' + [1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}" aria-label="Band style ${n}">${n}</button>`).join('');
-  sw.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setBand(b.dataset.n); });
-  if (!qs.has('nosw')) body.appendChild(sw);
-  setBand(qs.get('band') || (() => { try { return localStorage.getItem('se-band'); } catch { return null; } })() || 1);
   const band = pour.querySelector('.band'), jar = pour.querySelector('.jar'), jimg = jar.querySelector('img');
   const pills = [...pour.querySelectorAll('.pill')];
-  let curY = 0, tgtY = 0, vel = 0, raf = 0, maxY = 300, snap = false, demoP = null;
+  let curY = 0, tgtY = 0, vel = 0, raf = 0, maxY = 300, dragging = false;
   function frame() {
-    if (reduce || snap) { curY = tgtY; vel = 0; }
+    if (reduce || dragging) { curY = tgtY; vel = 0; } // while dragging the lid sticks to the pointer, no spring lag
     else { vel += (tgtY - curY) * .12; vel *= .78; curY += vel; }
     if (Math.abs(tgtY - curY) < .25 && Math.abs(vel) < .05) { curY = tgtY; vel = 0; }
     const y = Math.max(0, curY);
@@ -85,7 +79,7 @@
     pills.forEach((p, i) => { p.style.top = ((i + 1) / (pills.length + 1) * maxY - 12).toFixed(0) + 'px'; });
   }
   function pourTick() {
-    const p = demoP != null ? demoP : Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
+    const p = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
     tgtY = p * maxY;
     if (!raf) raf = requestAnimationFrame(frame);
   }
@@ -94,32 +88,32 @@
   addEventListener('hashchange', () => setTimeout(pourTick, 120));
   layout(); pourTick();
 
-  /* drag the lid or ribbon to scroll the page; a tap with no drag opens the product */
+  /* drag the lid or ribbon to scroll the page; the lid stays under the pointer and the ribbon follows it. A tap with no drag opens the product. */
   let drag = null, dragged = false;
   [jar, band].forEach(el => {
     el.setAttribute('draggable', 'false');
     el.addEventListener('pointerdown', e => {
       if (e.button) return;
-      drag = { y0: e.clientY, id: e.pointerId, moved: false };
+      drag = { y0: e.clientY, id: e.pointerId, off: el === jar ? e.clientY - (84 + curY) : 0 };
       el.setPointerCapture(e.pointerId);
     });
     el.addEventListener('pointermove', e => {
       if (!drag || e.pointerId !== drag.id) return;
-      if (!drag.moved && Math.abs(e.clientY - drag.y0) < 5) return;
-      drag.moved = true; dragged = true; pour.classList.add('drag');
-      const p = Math.min(1, Math.max(0, (e.clientY - 84) / maxY));
-      window.scrollTo({ top: p * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' });
+      if (!dragging && Math.abs(e.clientY - drag.y0) < 5) return;
+      dragging = dragged = true; pour.classList.add('drag');
+      const y = Math.min(maxY, Math.max(0, e.clientY - 84 - drag.off));
+      tgtY = y; vel = 0;
+      window.scrollTo({ top: (y / maxY) * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' });
+      if (!raf) raf = requestAnimationFrame(frame);
     });
     const end = e => {
       if (!drag || e.pointerId !== drag.id) return;
-      drag = null; pour.classList.remove('drag');
+      drag = null; dragging = false; pour.classList.remove('drag');
       setTimeout(() => { dragged = false; }, 60);
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     el.addEventListener('click', e => { if (dragged) { e.preventDefault(); e.stopPropagation(); } }, true);
   });
-  /* review helper: ?demo=0.4 jumps the page to that point without scrolling (used to render the style previews) */
-  if (qs.has('demo')) { snap = true; demoP = Math.min(1, Math.max(0, +qs.get('demo'))); pourTick(); }
 
   /* buy bar: opens when you pass the hero, folds into sticker + WhatsApp dock as you scroll down */
   let expanded = false, offered = false, anchorY = 0, foldT;
